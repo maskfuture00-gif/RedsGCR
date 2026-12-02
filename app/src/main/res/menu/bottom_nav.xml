@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_redeem"
+        android:icon="@drawable/ic_gift_box"
+        android:title="Redeem" />
+    <item
+        android:id="@+id/nav_ids"
+        android:icon="@drawable/ic_people"
+        android:title="Governors" />
+    <item
+        android:id="@+id/nav_status"
+        android:icon="@drawable/ic_activity"
+        android:title="Status" />
+</menu>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Red'sGCR</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Top Header Bar -->
+  <header class="header">
+    <img src="icon.png" alt="Red'sGCR Logo">
+    <div class="header-title">
+      <h1>Red'sGCR</h1>
+      <p>Whiteout Survival Code Redeemer</p>
+    </div>
+  </header>
+
+  <!-- Main Content Tabs -->
+  <main class="content">
+
+    <!-- REDEEM TAB -->
+    <section id="tab-redeem" class="tab-panel active">
+      <div class="card">
+        <label class="card-title" for="etCodes">Enter Gift Code(s) or Paste Announcement</label>
+        <textarea id="etCodes" placeholder="e.g. WOS2024 WOS999 or paste full announcement text..."></textarea>
+        <button id="btnExtract" class="btn btn-text">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7.5,5.6L5,7L6.4,4.5L5,2L7.5,3.4L10,2L8.6,4.5L10,7L7.5,5.6zM14.37,7.29c-0.39,-0.39 -1.02,-0.39 -1.41,0L1.51,18.74c-0.39,0.39 -0.39,1.02 0,1.41l2.34,2.34c0.39,0.39 1.02,0.39 1.41,0L16.71,11.04c0.39,-0.39 0.39,-1.02 0,-1.41l-2.34,-2.34z"/></svg>
+          Find codes in pasted text
+        </button>
+        <div class="row">
+          <button id="btnRedeem" class="btn btn-primary col-2">REDEEM ALL CODES</button>
+          <button id="btnStop" class="btn btn-danger-outline col-1" disabled>STOP</button>
+        </div>
+      </div>
+
+      <div class="progress-container">
+        <div class="progress-bar-bg">
+          <div id="progressBarFill" class="progress-bar-fill"></div>
+        </div>
+        <div id="tvProgress" class="progress-text"></div>
+      </div>
+
+      <div class="terminal">
+        <div class="terminal-header">
+          <span>Console Log</span>
+          <button id="btnClearLog" class="btn-text" style="color:var(--text-secondary); padding:0;">Clear</button>
+        </div>
+        <div id="scrollLog" style="flex:1; overflow-y:auto;">
+          <div id="tvLog" class="terminal-logs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GOVERNORS / IDS TAB -->
+    <section id="tab-ids" class="tab-panel">
+      <div class="card">
+        <div class="card-title">Add Governor Account</div>
+        <div class="row">
+          <input id="etPid" class="col-2" type="number" placeholder="Governor ID">
+          <input id="etKid" class="col-1" type="number" placeholder="State #">
+        </div>
+        <button id="btnAddId" class="btn btn-primary">REGISTER ID</button>
+      </div>
+
+      <div class="row">
+        <button id="btnImport" class="btn btn-outline col-1">Import File</button>
+        <button id="btnExport" class="btn btn-outline col-1">Export File</button>
+      </div>
+
+      <div id="tvIdsHeader" class="card-title" style="margin-top:8px;">Registered Governor IDs</div>
+      <div id="accountList" class="account-list"></div>
+    </section>
+
+    <!-- STATUS TAB -->
+    <section id="tab-status" class="tab-panel">
+      <div class="card">
+        <div class="card-title" style="color:var(--primary-red);">System & Code Tracker Status</div>
+        <pre id="tvStatus" style="font-family:monospace; font-size:13px; color:var(--text-primary); white-space:pre-wrap;"></pre>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="navbar">
+    <button class="nav-item active" data-tab="tab-redeem">
+      <svg viewBox="0 0 24 24"><path d="M20,6h-3.17c0.11,-0.31 0.17,-0.65 0.17,-1 0,-1.66 -1.34,-3 -3,-3 -1.57,0 -2.75,1.3 -3.45,2.46C9.85,3.3 8.67,2 7.1,2 5.44,2 4.1,3.34 4.1,5c0,0.35 0.06,0.69 0.17,1L1.1,6C0.5,6 0,6.5 0,7.1v3.8C0,11.5 0.5,12 1.1,12L2,12v9c0,0.55 0.45,1 1,1h18c0.55,0 1,-0.45 1,-1v-9h0.9c0.6,0 1.1,-0.5 1.1,-1.1V7.1C24,6.5 23.5,6 22.9,6H20zM11,10v10H4v-10h7zM13,20V10h7v10h-7z"/></svg>
+      Redeem
+    </button>
+    <button class="nav-item" data-tab="tab-ids">
+      <svg viewBox="0 0 24 24"><path d="M16,11c1.66,0 2.99,-1.34 2.99,-3S17.66,5 16,5c-1.66,0 -3,1.34 -3,3s1.34,3 3,3zM8,11c1.66,0 2.99,-1.34 2.99,-3S9.66,5 8,5C6.34,5 5,6.34 5,8s1.34,3 3,3zM8,13c-2.33,0 -7,1.17 -7,3.5V19h14v-2.5c0,-2.33 -4.67,-3.5 -7,-3.5zM16,13c-0.29,0 -0.62,0.02 -0.97,0.05 1.16,0.84 1.97,1.97 1.97,3.45V19h6v-2.5c0,-2.33 -4.67,-3.5 -7,-3.5z"/></svg>
+      Governors
+    </button>
+    <button class="nav-item" data-tab="tab-status">
+      <svg viewBox="0 0 24 24"><path d="M19,3H5c-1.1,0 -2,0.9 -2,2v14c0,1.1 0.9,2 2,2h14c1.1,0 2,-0.9 2,-2V5c0,-1.1 -0.9,-2 -2,-2zM9,17H7v-7h2v7zM13,17h-2V7h2v10zM17,17h-2v-4h2v4z"/></svg>
+      Status
+    </button>
+  </nav>
+
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
+</body>
+</html>

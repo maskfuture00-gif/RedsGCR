@@ -1,0 +1,22 @@
+GIFT CODE REDEEMER - setup (Android Studio)
+
+1. File > New > New Project > "Empty Views Activity"
+   Name: GiftCodeApp
+   Package name: com.example.giftcodeapp
+   Language: Kotlin     Minimum SDK: API 29
+
+2. Let Gradle finish syncing. Close MainActivity.kt, activity_main.xml.
+
+3. Copy the files from this zip into your project, replacing the ones that exist:
+   app/src/main/AndroidManifest.xml
+   app/src/main/res/layout/activity_main.xml
+   app/src/main/res/menu/bottom_nav.xml            (new folder: res/menu)
+   app/src/main/res/values/themes.xml
+   app/src/main/res/values/gift_colors.xml
+   app/src/main/java/com/example/giftcodeapp/*.kt  (4 files)
+
+4. Build > Rebuild Project, then Run on your phone (USB debugging on).
+
+No extra Gradle dependencies are needed.
+To move your laptop data: copy registered_players.json to the phone,
+then IDs tab > Import file.
