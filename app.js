@@ -148,6 +148,8 @@ function md5(string) {
 const STORE_PLAYERS = 'redsgcr_players';
 const STORE_REDEEMED = 'redsgcr_redeemed';
 const STORE_EXPIRED = 'redsgcr_expired';
+const STORE_ERRORS = 'redsgcr_errors_';
+const STORE_LATEST_CODE = 'redsgcr_latest_code';
 
 function getAccounts() {
   const data = localStorage.getItem(STORE_PLAYERS);
@@ -174,6 +176,19 @@ function markRedeemed(code, playerId) {
   list.add(playerId);
   data[c] = Array.from(list);
   localStorage.setItem(STORE_REDEEMED, JSON.stringify(data));
+}
+
+function markError(code, playerId) {
+  const key = STORE_ERRORS + code.trim();
+  const list = new Set(JSON.parse(localStorage.getItem(key) || '[]'));
+  list.add(playerId);
+  localStorage.setItem(key, JSON.stringify(Array.from(list)));
+}
+
+function getErrorCount(code) {
+  const key = STORE_ERRORS + code.trim();
+  const list = JSON.parse(localStorage.getItem(key) || '[]');
+  return list.length;
 }
 
 function isExpired(code) {
@@ -313,27 +328,57 @@ document.addEventListener('DOMContentLoaded', () => {
 // Render Governors List
 function renderAccounts() {
   const accounts = getAccounts();
+  const latestCode = localStorage.getItem(STORE_LATEST_CODE) || '';
+  const erroredSet = latestCode ? new Set(JSON.parse(localStorage.getItem(STORE_ERRORS + latestCode) || '[]')) : new Set();
+
   const container = document.getElementById('accountList');
-  document.getElementById('tvIdsHeader').textContent = `Registered Governor IDs (${accounts.length})`;
+  const header = document.getElementById('tvIdsHeader');
+  header.textContent = latestCode
+    ? `Registered Governor IDs (${accounts.length}) — Last Code Run: ${latestCode}`
+    : `Registered Governor IDs (${accounts.length})`;
+
   container.innerHTML = '';
 
   accounts.forEach(acc => {
+    const hasError = erroredSet.has(acc.player_id);
     const item = document.createElement('div');
     item.className = 'account-item';
+    item.style.borderColor = hasError ? 'var(--status-error)' : 'var(--border-color)';
+
     item.innerHTML = `
       <div class="account-info">
-        <div class="account-id">Governor ID: ${acc.player_id}</div>
+        <div class="account-id" style="color: ${hasError ? 'var(--status-error)' : 'var(--text-primary)'};">
+          Governor ID: ${acc.player_id}
+          ${hasError ? `<span style="font-size:10px; background:rgba(255,82,82,0.15); border:1px solid var(--status-error); color:var(--status-error); padding:2px 6px; border-radius:10px; margin-left:6px;">✖ FAILED (${latestCode})</span>` : ''}
+        </div>
         <div class="account-state">State: #${acc.kid}</div>
       </div>
-      <button class="btn-icon" title="Remove ID">&times;</button>
+      <div>
+        <button class="btn-icon btn-edit" title="Edit ID" style="color:var(--status-claimed); margin-right:4px;">✏️</button>
+        <button class="btn-icon btn-delete" title="Remove ID">&times;</button>
+      </div>
     `;
-    item.querySelector('.btn-icon').addEventListener('click', () => {
+
+    item.querySelector('.btn-edit').addEventListener('click', () => {
+      const newPid = prompt("Edit Governor ID:", acc.player_id);
+      if (!newPid) return;
+      const newKid = prompt("Edit State #:", acc.kid);
+      if (!newKid) return;
+
+      const current = getAccounts().filter(a => a.player_id !== acc.player_id);
+      current.push({ player_id: newPid.trim(), kid: newKid.trim() });
+      saveAccounts(current);
+      renderAccounts();
+    });
+
+    item.querySelector('.btn-delete').addEventListener('click', () => {
       if (confirm(`Remove Governor ID ${acc.player_id}?`)) {
         const updated = getAccounts().filter(a => a.player_id !== acc.player_id);
         saveAccounts(updated);
         renderAccounts();
       }
     });
+
     container.appendChild(item);
   });
 }
@@ -386,6 +431,7 @@ async function startRedeem() {
 
 // API Call Execution
 async function processCode(code, accounts) {
+  localStorage.setItem(STORE_LATEST_CODE, code);
   if (isExpired(code)) {
     return log(`Code ${code} is already known to be expired. Skipping.`);
   }
@@ -413,6 +459,7 @@ async function processCode(code, accounts) {
       markRedeemed(code, acc.player_id);
     } else {
       other++;
+      markError(code, acc.player_id);
     }
 
     log(`  ${acc.player_id}  ${res.status}: ${res.msg}`);

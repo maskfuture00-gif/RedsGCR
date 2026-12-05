@@ -19,6 +19,8 @@ class Store(context: Context) {
     companion object {
         private const val PLAYERS = "registered_players.json"
         private const val REDEEMED = "redeemed_codes.json"
+        private const val ERRORS = "error_codes.json"
+        private const val LATEST_CODE = "latest_code.txt"
         private const val ACTIVE = "active_codes.json"
         private const val EXPIRED = "expired_codes.json"
         private const val LOCAL_USER = "app"          // key used for IDs added inside the app
@@ -113,6 +115,12 @@ class Store(context: Context) {
         return removed
     }
 
+    @Synchronized
+    fun updateAccount(oldPid: String, newPid: String, newKid: String) {
+        removeAccount(oldPid)
+        addAccount(newPid, newKid)
+    }
+
     /** Import a registered_players.json from the laptop bot. Returns (added, skipped). */
     @Synchronized
     fun importPlayers(text: String): Pair<Int, Int> {
@@ -141,6 +149,18 @@ class Store(context: Context) {
         return if (f.exists()) f.readText() else "{}"
     }
 
+    // ---------- latest run code ----------
+    @Synchronized
+    fun latestCode(): String {
+        val f = File(dir, LATEST_CODE)
+        return if (f.exists()) f.readText().trim() else ""
+    }
+
+    @Synchronized
+    fun setLatestCode(code: String) {
+        write(LATEST_CODE, code.trim())
+    }
+
     // ---------- already-redeemed log ----------
     @Synchronized
     fun redeemedIds(code: String): Set<String> {
@@ -157,6 +177,24 @@ class Store(context: Context) {
         ids.add(pid)
         log.put(c, JSONArray(ids.sorted()))
         write(REDEEMED, log.toString(2))
+    }
+
+    // ---------- error log per code ----------
+    @Synchronized
+    fun errorIds(code: String): Set<String> {
+        val arr = readObject(ERRORS).optJSONArray(code.trim()) ?: return emptySet()
+        return (0 until arr.length()).map { arr.optString(it) }.toSet()
+    }
+
+    @Synchronized
+    fun markError(code: String, pid: String) {
+        val log = readObject(ERRORS)
+        val c = code.trim()
+        val arr = log.optJSONArray(c) ?: JSONArray()
+        val ids = (0 until arr.length()).map { arr.optString(it) }.toMutableSet()
+        ids.add(pid)
+        log.put(c, JSONArray(ids.sorted()))
+        write(ERRORS, log.toString(2))
     }
 
     // ---------- recently seen codes (last 14 days) ----------

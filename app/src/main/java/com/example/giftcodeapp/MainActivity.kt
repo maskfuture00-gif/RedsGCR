@@ -8,6 +8,7 @@ import android.view.WindowManager
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.ListView
 import android.widget.ProgressBar
 import android.widget.ScrollView
@@ -19,6 +20,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.textfield.TextInputEditText
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.concurrent.thread
 
 class MainActivity : AppCompatActivity() {
@@ -49,7 +53,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnExport: Button
     private lateinit var tvIdsHeader: TextView
     private lateinit var lvIds: ListView
-    private lateinit var tvStatus: TextView
+
+    // Status Tab Views
+    private lateinit var tvStatGovernorsCount: TextView
+    private lateinit var tvStatCodesCount: TextView
+    private lateinit var lvCodesStatus: ListView
+
+    private val dateFormat = SimpleDateFormat("MMM dd, yyyy", Locale.getDefault())
 
     // File pickers (import / export of registered_players.json)
     private val importPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -102,7 +112,11 @@ class MainActivity : AppCompatActivity() {
         btnExport = findViewById(R.id.btnExport)
         tvIdsHeader = findViewById(R.id.tvIdsHeader)
         lvIds = findViewById(R.id.lvIds)
-        tvStatus = findViewById(R.id.tvStatus)
+
+        // Status tab views
+        tvStatGovernorsCount = findViewById(R.id.tvStatGovernorsCount)
+        tvStatCodesCount = findViewById(R.id.tvStatCodesCount)
+        lvCodesStatus = findViewById(R.id.lvCodesStatus)
 
         nav.setOnItemSelectedListener { item ->
             showTab(item.itemId)
@@ -145,7 +159,11 @@ class MainActivity : AppCompatActivity() {
     // ------------------------------------------------------------------
     private fun refreshIds() {
         val accounts = store.accounts()
+        val latestCode = store.latestCode()
+        val erroredSet = if (latestCode.isNotEmpty()) store.errorIds(latestCode) else emptySet()
+
         tvIdsHeader.text = if (accounts.isEmpty()) "No Governor IDs registered yet"
+        else if (latestCode.isNotEmpty()) "Registered Governor IDs (${accounts.size}) — Last Code Run: $latestCode"
         else "Registered Governor IDs (${accounts.size})"
 
         lvIds.adapter = object : ArrayAdapter<Account>(this, R.layout.item_account, accounts) {
@@ -153,17 +171,63 @@ class MainActivity : AppCompatActivity() {
                 val view = convertView ?: LayoutInflater.from(context).inflate(R.layout.item_account, parent, false)
                 val acc = getItem(position) ?: return view
 
+                val ivAvatar = view.findViewById<ImageView>(R.id.ivAvatar)
                 val tvPlayerId = view.findViewById<TextView>(R.id.tvPlayerId)
+                val tvErrorBadge = view.findViewById<TextView>(R.id.tvErrorBadge)
                 val tvStateId = view.findViewById<TextView>(R.id.tvStateId)
+                val btnEdit = view.findViewById<ImageButton>(R.id.btnEdit)
                 val btnDelete = view.findViewById<ImageButton>(R.id.btnDelete)
 
                 tvPlayerId.text = "Governor ID: ${acc.playerId}"
                 tvStateId.text = "State: #${acc.kid}"
 
+                val hasError = acc.playerId in erroredSet
+                if (hasError) {
+                    tvPlayerId.setTextColor(resources.getColor(R.color.status_error, null))
+                    tvErrorBadge.text = "✖ FAILED ($latestCode)"
+                    tvErrorBadge.visibility = View.VISIBLE
+                    ivAvatar.setColorFilter(resources.getColor(R.color.status_error, null))
+                } else {
+                    tvPlayerId.setTextColor(resources.getColor(R.color.text_primary, null))
+                    tvErrorBadge.visibility = View.GONE
+                    ivAvatar.setColorFilter(resources.getColor(R.color.red_primary, null))
+                }
+
+                btnEdit.setOnClickListener { showEditDialog(acc) }
                 btnDelete.setOnClickListener { confirmRemove(acc) }
                 return view
             }
         }
+    }
+
+    private fun showEditDialog(acc: Account) {
+        val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_edit_account, null)
+        val etEditPid = dialogView.findViewById<TextInputEditText>(R.id.etEditPid)
+        val etEditKid = dialogView.findViewById<TextInputEditText>(R.id.etEditKid)
+
+        etEditPid.setText(acc.playerId)
+        etEditKid.setText(acc.kid)
+
+        AlertDialog.Builder(this)
+            .setTitle("Edit Governor Account")
+            .setView(dialogView)
+            .setPositiveButton("Save") { _, _ ->
+                val newPid = etEditPid.text.toString().trim()
+                val newKid = etEditKid.text.toString().trim()
+                if (newPid.isEmpty() || !newPid.all { it.isDigit() }) {
+                    toast("Enter a valid Governor ID (numbers only)")
+                    return@setPositiveButton
+                }
+                if (newKid.isEmpty() || !newKid.all { it.isDigit() }) {
+                    toast("Enter a valid State # (numbers only)")
+                    return@setPositiveButton
+                }
+                store.updateAccount(acc.playerId, newPid, newKid)
+                refreshIds()
+                toast("Updated Governor ID $newPid (State #$newKid)")
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun addId() {
@@ -283,6 +347,7 @@ class MainActivity : AppCompatActivity() {
 
     /** Port of process_code_redemption(). Runs on the background thread. */
     private fun processCode(code: String, accounts: List<Account>) {
+        store.setLatestCode(code)
         if (store.isExpired(code)) {
             log("Code $code is already known to be expired. Nothing to do.")
             return
@@ -313,7 +378,7 @@ class MainActivity : AppCompatActivity() {
             when (r.status) {
                 "SUCCESS" -> { success++; store.markRedeemed(code, r.playerId) }
                 "CLAIMED" -> { claimed++; store.markRedeemed(code, r.playerId) }
-                else -> other++
+                else -> { other++; store.markError(code, r.playerId) }
             }
 
             log("  ${r.playerId}  ${r.status}: ${r.msg}")
@@ -348,23 +413,57 @@ class MainActivity : AppCompatActivity() {
     // ------------------------------------------------------------------
     // Status tab
     // ------------------------------------------------------------------
-    private fun refreshStatus() {
-        val total = store.accounts().size
-        val active = store.activeCodes()
-        val now = System.currentTimeMillis() / 1000.0
+    private data class CodeStatusItem(
+        val code: String,
+        val dateStr: String,
+        val claimedText: String,
+        val errorText: String,
+        val isExpired: Boolean
+    )
 
-        val codeLines = if (active.isEmpty()) {
-            "No codes tracked in the last 14 days."
-        } else {
-            active.entries.sortedByDescending { it.value }.joinToString("\n") { (code, ts) ->
-                val days = (now - ts) / 86400
-                val age = if (days < 1) "today" else "${days.toInt()}d ago"
-                val claimed = store.redeemedIds(code).size
-                val expired = if (store.isExpired(code)) " (expired)" else ""
-                "• $code | First seen $age | $claimed claimed$expired"
-            }
+    private fun refreshStatus() {
+        val totalAccounts = store.accounts().size
+        val active = store.activeCodes()
+
+        tvStatGovernorsCount.text = totalAccounts.toString()
+        tvStatCodesCount.text = active.size.toString()
+
+        val items = active.entries.sortedByDescending { it.value }.map { (code, ts) ->
+            val dateStr = dateFormat.format(Date((ts * 1000).toLong()))
+            val claimed = store.redeemedIds(code).size
+            val errors = store.errorIds(code).size
+            val expired = store.isExpired(code)
+            CodeStatusItem(code, dateStr, "$claimed / $totalAccounts", errors.toString(), expired)
         }
 
-        tvStatus.text = "Registered Governor IDs: $total\n\nRecently Tracked Gift Codes:\n$codeLines"
+        lvCodesStatus.adapter = object : ArrayAdapter<CodeStatusItem>(this, R.layout.item_status_code, items) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val view = convertView ?: LayoutInflater.from(context).inflate(R.layout.item_status_code, parent, false)
+                val item = getItem(position) ?: return view
+
+                val tvCodeName = view.findViewById<TextView>(R.id.tvCodeName)
+                val tvCodeStatus = view.findViewById<TextView>(R.id.tvCodeStatus)
+                val tvFirstSeen = view.findViewById<TextView>(R.id.tvFirstSeen)
+                val tvClaimedCount = view.findViewById<TextView>(R.id.tvClaimedCount)
+                val tvErrorCount = view.findViewById<TextView>(R.id.tvErrorCount)
+
+                tvCodeName.text = item.code
+                tvFirstSeen.text = item.dateStr
+                tvClaimedCount.text = item.claimedText
+                tvErrorCount.text = item.errorText
+
+                if (item.isExpired) {
+                    tvCodeStatus.text = "EXPIRED"
+                    tvCodeStatus.setBackgroundResource(R.drawable.bg_badge_expired)
+                    tvCodeStatus.setTextColor(resources.getColor(R.color.status_error, null))
+                } else {
+                    tvCodeStatus.text = "ACTIVE"
+                    tvCodeStatus.setBackgroundResource(R.drawable.bg_badge_active)
+                    tvCodeStatus.setTextColor(resources.getColor(R.color.status_success, null))
+                }
+
+                return view
+            }
+        }
     }
 }

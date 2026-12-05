@@ -11,6 +11,7 @@
     android:padding="12dp">
 
     <ImageView
+        android:id="@+id/ivAvatar"
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:background="@drawable/bg_terminal"
@@ -25,13 +26,34 @@
         android:layout_weight="1"
         android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/tvPlayerId"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="@color/text_primary"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvPlayerId"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvErrorBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_badge_expired"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="2dp"
+                android:text="✖ ERROR"
+                android:textColor="@color/status_error"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tvStateId"
@@ -43,9 +65,19 @@
     </LinearLayout>
 
     <ImageButton
+        android:id="@+id/btnEdit"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Edit Governor ID"
+        android:src="@drawable/ic_edit_pencil"
+        app:tint="@color/status_claimed" />
+
+    <ImageButton
         android:id="@+id/btnDelete"
         android:layout_width="36dp"
         android:layout_height="36dp"
+        android:layout_marginStart="4dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="Remove ID"
         android:src="@drawable/ic_delete_trash"
