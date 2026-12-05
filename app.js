@@ -137,8 +137,7 @@ function md5(string) {
     a = HH(a, b, c, d, x[k + 9], S31, 0xD9D4D039); d = HH(d, a, b, c, x[k + 12], S32, 0xE6DB99E5); c = HH(c, d, a, b, x[k + 15], S33, 0x1FA27CF8); b = HH(b, c, d, a, x[k + 2], S34, 0xC4AC5665);
     a = II(a, b, c, d, x[k + 0], S41, 0xF4292244); d = II(d, a, b, c, x[k + 7], S42, 0x432AFF97); c = II(c, d, a, b, x[k + 14], S43, 0xAB9423A7); b = II(b, c, d, a, x[k + 5], S44, 0xFC93A039);
     a = II(a, b, c, d, x[k + 12], S41, 0x655B59C3); d = II(d, a, b, c, x[k + 3], S42, 0x8F0CCC92); c = II(c, d, a, b, x[k + 10], S43, 0xFFEFF47D); b = II(b, c, d, a, x[k + 1], S44, 0x85845DD1);
-    a = II(a, b, c, d, x[k + 8], S41, 0x6FA87E4F); d = II(d, a, b, c, x[k + 15], S42, 0xFE2CE6E0); c = II(c, d, a, b, x[k + 6], S43, 0xA3014314); b = II(b, c, d, a, x[k + 13], S44, 0x4E0811A1);
-    a = II(a, b, c, d, x[k + 4], S41, 0xF7537E82); d = II(d, a, b, c, x[k + 11], S42, 0xBD3AF235); c = II(c, d, a, b, x[k + 2], S43, 0x2AD7D2BB); b = II(b, c, d, a, x[k + 9], S44, 0xEB86D391);
+    a = II(a, b, c, d, x[k + 8], S41, 0x6FA87E4F); d = II(d, a, b, c, x[k + 15], S42, 0xFE2CE6E0); c = II(c, d, a, b, x[k + 6], S43, 0xA3014314); b = II(b, c, d, a, x[k + 4], S41, 0xF7537E82); d = II(d, a, b, c, x[k + 11], S42, 0xBD3AF235); c = II(c, d, a, b, x[k + 2], S43, 0x2AD7D2BB); b = II(b, c, d, a, x[k + 9], S44, 0xEB86D391);
     a = addUnsigned(a, AA); b = addUnsigned(b, BB); c = addUnsigned(c, CC); d = addUnsigned(d, DD);
   }
   return (wordToHex(a) + wordToHex(b) + wordToHex(c) + wordToHex(d)).toLowerCase();
@@ -414,14 +413,28 @@ async function startRedeem() {
   document.getElementById('btnStop').disabled = false;
   document.getElementById('tvLog').textContent = '';
 
+  const erroredMap = new Map();
+
   try {
     for (const code of codes) {
       if (stopRequested) break;
-      await processCode(code, accounts);
+      await processCode(code, accounts, erroredMap);
     }
   } catch (err) {
     log('Error: ' + err.message);
   } finally {
+    if (erroredMap.size > 0) {
+      log('\n=========================================');
+      log('   FAILED / USER INFO ERROR ACCOUNTS');
+      log('=========================================');
+      erroredMap.forEach((errMsg, accStr) => {
+        log(`  ✖ ID: ${accStr} -> ${errMsg}`);
+      });
+      log(`Total Failed: ${erroredMap.size} account(s)`);
+      log('=========================================\n');
+    } else {
+      log('\nAll accounts processed successfully with zero errors!\n');
+    }
     log(stopRequested ? '--- Stopped ---' : '--- Finished ---');
     running = false;
     document.getElementById('btnRedeem').disabled = false;
@@ -430,7 +443,7 @@ async function startRedeem() {
 }
 
 // API Call Execution
-async function processCode(code, accounts) {
+async function processCode(code, accounts, erroredMap) {
   localStorage.setItem(STORE_LATEST_CODE, code);
   if (isExpired(code)) {
     return log(`Code ${code} is already known to be expired. Skipping.`);
@@ -460,6 +473,7 @@ async function processCode(code, accounts) {
     } else {
       other++;
       markError(code, acc.player_id);
+      erroredMap.set(`${acc.player_id} (State #${acc.kid})`, res.msg);
     }
 
     log(`  ${acc.player_id}  ${res.status}: ${res.msg}`);

@@ -274,11 +274,11 @@ class MainActivity : AppCompatActivity() {
             return
         }
         nav.selectedItemId = R.id.nav_redeem
-        runJob {
+        runJob { erroredMap ->
             log("Checking ${todo.size} recent code(s) for ${acc.playerId}...")
             for (code in todo) {
                 if (stopRequested) break
-                processCode(code, listOf(acc))
+                processCode(code, listOf(acc), erroredMap)
             }
         }
     }
@@ -308,17 +308,17 @@ class MainActivity : AppCompatActivity() {
             toast("Add a Governor ID first (IDs tab)")
             return
         }
-        runJob {
+        runJob { erroredMap ->
             for (code in codes) {
                 if (stopRequested) break
                 store.recordActive(code)
-                processCode(code, accounts)
+                processCode(code, accounts, erroredMap)
             }
         }
     }
 
     /** Runs work on a background thread, keeps the screen on, and handles the buttons. */
-    private fun runJob(block: () -> Unit) {
+    private fun runJob(block: (MutableMap<Account, String>) -> Unit) {
         running = true
         stopRequested = false
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -329,11 +329,24 @@ class MainActivity : AppCompatActivity() {
         tvProgress.text = ""
 
         thread {
+            val erroredMap = mutableMapOf<Account, String>()
             try {
-                block()
+                block(erroredMap)
             } catch (e: Exception) {
                 log("Error: ${e.message}")
             } finally {
+                if (erroredMap.isNotEmpty()) {
+                    log("\n=========================================")
+                    log("   FAILED / USER INFO ERROR ACCOUNTS")
+                    log("=========================================")
+                    for ((acc, errMsg) in erroredMap) {
+                        log("  ✖ ID: ${acc.playerId} (State #${acc.kid}) -> $errMsg")
+                    }
+                    log("Total Failed: ${erroredMap.size} account(s)")
+                    log("=========================================\n")
+                } else {
+                    log("\nAll accounts processed successfully with zero errors!\n")
+                }
                 log(if (stopRequested) "--- Stopped ---" else "--- Finished ---")
                 runOnUiThread {
                     running = false
@@ -346,7 +359,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     /** Port of process_code_redemption(). Runs on the background thread. */
-    private fun processCode(code: String, accounts: List<Account>) {
+    private fun processCode(code: String, accounts: List<Account>, erroredMap: MutableMap<Account, String>) {
         store.setLatestCode(code)
         if (store.isExpired(code)) {
             log("Code $code is already known to be expired. Nothing to do.")
@@ -378,7 +391,11 @@ class MainActivity : AppCompatActivity() {
             when (r.status) {
                 "SUCCESS" -> { success++; store.markRedeemed(code, r.playerId) }
                 "CLAIMED" -> { claimed++; store.markRedeemed(code, r.playerId) }
-                else -> { other++; store.markError(code, r.playerId) }
+                else -> {
+                    other++
+                    store.markError(code, r.playerId)
+                    erroredMap[acc] = r.msg
+                }
             }
 
             log("  ${r.playerId}  ${r.status}: ${r.msg}")
