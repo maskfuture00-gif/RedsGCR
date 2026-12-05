@@ -3,17 +3,22 @@
     <item android:state_pressed="true">
         <set>
             <objectAnimator
-                android:duration="100"
+                android:duration="80"
                 android:propertyName="scaleX"
-                android:valueTo="0.94"
+                android:valueTo="0.93"
                 android:valueType="floatType" />
             <objectAnimator
-                android:duration="100"
+                android:duration="80"
                 android:propertyName="scaleY"
-                android:valueTo="0.94"
+                android:valueTo="0.88"
                 android:valueType="floatType" />
             <objectAnimator
-                android:duration="100"
+                android:duration="80"
+                android:propertyName="translationY"
+                android:valueTo="4dp"
+                android:valueType="floatType" />
+            <objectAnimator
+                android:duration="80"
                 android:propertyName="translationZ"
                 android:valueTo="0dp"
                 android:valueType="floatType" />
@@ -22,17 +27,22 @@
     <item>
         <set>
             <objectAnimator
-                android:duration="150"
+                android:duration="160"
                 android:propertyName="scaleX"
                 android:valueTo="1.0"
                 android:valueType="floatType" />
             <objectAnimator
-                android:duration="150"
+                android:duration="160"
                 android:propertyName="scaleY"
                 android:valueTo="1.0"
                 android:valueType="floatType" />
             <objectAnimator
-                android:duration="150"
+                android:duration="160"
+                android:propertyName="translationY"
+                android:valueTo="0dp"
+                android:valueType="floatType" />
+            <objectAnimator
+                android:duration="160"
                 android:propertyName="translationZ"
                 android:valueTo="4dp"
                 android:valueType="floatType" />
