@@ -108,13 +108,15 @@
                     android:layout_width="0dp"
                     android:layout_height="52dp"
                     android:layout_weight="1"
+                    android:stateListAnimator="@animator/button_press_anim"
                     android:text="REDEEM ALL CODES"
                     android:textColor="@color/white"
                     android:textStyle="bold"
                     app:backgroundTint="@color/red_primary"
                     app:cornerRadius="12dp"
                     app:icon="@drawable/ic_send_rocket"
-                    app:iconTint="@color/white" />
+                    app:iconTint="@color/white"
+                    app:rippleColor="@color/red_glow" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnStop"
@@ -123,12 +125,14 @@
                     android:layout_height="52dp"
                     android:layout_marginStart="10dp"
                     android:enabled="false"
+                    android:stateListAnimator="@animator/button_press_anim"
                     android:text="STOP"
                     android:textColor="@color/red_accent"
                     android:textStyle="bold"
                     app:cornerRadius="12dp"
                     app:icon="@drawable/ic_stop_circle"
                     app:iconTint="@color/red_accent"
+                    app:rippleColor="@color/red_glow"
                     app:strokeColor="@color/red_accent" />
             </LinearLayout>
 
@@ -296,6 +300,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
                     android:layout_marginTop="12dp"
+                    android:stateListAnimator="@animator/button_press_anim"
                     android:text="REGISTER ID"
                     android:textColor="@color/white"
                     android:textStyle="bold"
@@ -303,7 +308,8 @@
                     app:cornerRadius="10dp"
                     app:icon="@drawable/ic_person_plus"
                     app:iconGravity="textStart"
-                    app:iconTint="@color/white" />
+                    app:iconTint="@color/white"
+                    app:rippleColor="@color/red_glow" />
             </LinearLayout>
 
             <LinearLayout
@@ -318,11 +324,13 @@
                     android:layout_width="0dp"
                     android:layout_height="46dp"
                     android:layout_weight="1"
+                    android:stateListAnimator="@animator/button_press_anim"
                     android:text="Import File"
                     android:textColor="@color/text_primary"
                     app:cornerRadius="10dp"
                     app:icon="@drawable/ic_file_import"
                     app:iconTint="@color/red_accent"
+                    app:rippleColor="@color/red_glow"
                     app:strokeColor="@color/dark_card_stroke" />
 
                 <com.google.android.material.button.MaterialButton
@@ -332,11 +340,13 @@
                     android:layout_height="46dp"
                     android:layout_marginStart="8dp"
                     android:layout_weight="1"
+                    android:stateListAnimator="@animator/button_press_anim"
                     android:text="Export File"
                     android:textColor="@color/text_primary"
                     app:cornerRadius="10dp"
                     app:icon="@drawable/ic_file_export"
                     app:iconTint="@color/red_accent"
+                    app:rippleColor="@color/red_glow"
                     app:strokeColor="@color/dark_card_stroke" />
             </LinearLayout>
 
