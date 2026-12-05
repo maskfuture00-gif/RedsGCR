@@ -32,6 +32,10 @@ class Store(context: Context) {
     }
 
     private fun seedFromAssets(context: Context) {
+        val f = File(dir, PLAYERS)
+        // Only seed from assets on very first launch when PLAYERS file does not exist yet!
+        if (f.exists()) return
+
         try {
             context.assets.open(PLAYERS).bufferedReader().use { reader ->
                 val text = reader.readText()
