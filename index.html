@@ -55,6 +55,15 @@
           <div id="tvLog" class="terminal-logs"></div>
         </div>
       </div>
+
+      <!-- Interactive Failed Accounts Card -->
+      <div id="cardFailedAccounts" class="card" style="display:none; border-color:var(--status-error);">
+        <div class="terminal-header" style="border-color:rgba(255,82,82,0.3);">
+          <span id="tvFailedHeader" style="color:var(--status-error); font-weight:700;">Failed / Errored Accounts</span>
+          <button id="btnDismissFailed" class="btn-text" style="color:var(--text-secondary); padding:0;">Close</button>
+        </div>
+        <div id="containerFailedList" style="display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
     </section>
 
     <!-- GOVERNORS / IDS TAB -->

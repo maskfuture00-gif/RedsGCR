@@ -258,6 +258,10 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('progressBarFill').style.width = '0%';
   });
 
+  document.getElementById('btnDismissFailed').addEventListener('click', () => {
+    document.getElementById('cardFailedAccounts').style.display = 'none';
+  });
+
   // Add Account Action
   document.getElementById('btnAddId').addEventListener('click', () => {
     const pid = document.getElementById('etPid').value.trim();
@@ -412,6 +416,7 @@ async function startRedeem() {
   document.getElementById('btnRedeem').disabled = true;
   document.getElementById('btnStop').disabled = false;
   document.getElementById('tvLog').textContent = '';
+  document.getElementById('cardFailedAccounts').style.display = 'none';
 
   const erroredMap = new Map();
 
@@ -432,6 +437,7 @@ async function startRedeem() {
       });
       log(`Total Failed: ${erroredMap.size} account(s)`);
       log('=========================================\n');
+      showInteractiveFailedAccounts(erroredMap);
     } else {
       log('\nAll accounts processed successfully with zero errors!\n');
     }
@@ -440,6 +446,65 @@ async function startRedeem() {
     document.getElementById('btnRedeem').disabled = false;
     document.getElementById('btnStop').disabled = true;
   }
+}
+
+function showInteractiveFailedAccounts(erroredMap) {
+  const card = document.getElementById('cardFailedAccounts');
+  const header = document.getElementById('tvFailedHeader');
+  const container = document.getElementById('containerFailedList');
+
+  card.style.display = 'flex';
+  header.textContent = `Failed / Errored Accounts (${erroredMap.size})`;
+  container.innerHTML = '';
+
+  erroredMap.forEach((errMsg, accStr) => {
+    const match = accStr.match(/(\d+)\s*\(State\s*#(\d+)\)/);
+    const pid = match ? match[1] : accStr;
+    const kid = match ? match[2] : '';
+
+    const row = document.createElement('div');
+    row.className = 'account-item';
+    row.style.padding = '8px 12px';
+    row.style.borderColor = 'var(--status-error)';
+
+    row.innerHTML = `
+      <div class="account-info">
+        <div class="account-id" style="color:var(--status-error); font-size:13px;">ID: ${pid} (State #${kid})</div>
+        <div class="account-state" style="font-size:11px;">${errMsg}</div>
+      </div>
+      <div>
+        <button class="btn-icon btn-failed-edit" title="Edit ID" style="color:var(--status-claimed); margin-right:4px;">✏️</button>
+        <button class="btn-icon btn-failed-delete" title="Remove ID">&times;</button>
+      </div>
+    `;
+
+    row.querySelector('.btn-failed-edit').addEventListener('click', () => {
+      const newPid = prompt("Edit Governor ID:", pid);
+      if (!newPid) return;
+      const newKid = prompt("Edit State #:", kid);
+      if (!newKid) return;
+
+      const current = getAccounts().filter(a => a.player_id !== pid);
+      current.push({ player_id: newPid.trim(), kid: newKid.trim() });
+      saveAccounts(current);
+      renderAccounts();
+      row.querySelector('.account-id').textContent = `ID: ${newPid} (State #${newKid})`;
+    });
+
+    row.querySelector('.btn-failed-delete').addEventListener('click', () => {
+      if (confirm(`Delete Governor ID ${pid} permanently?`)) {
+        const updated = getAccounts().filter(a => a.player_id !== pid);
+        saveAccounts(updated);
+        renderAccounts();
+        row.remove();
+        if (container.children.length === 0) {
+          card.style.display = 'none';
+        }
+      }
+    });
+
+    container.appendChild(row);
+  });
 }
 
 // API Call Execution

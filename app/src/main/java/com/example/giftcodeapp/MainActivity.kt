@@ -9,6 +9,7 @@ import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.ImageButton
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.ProgressBar
 import android.widget.ScrollView
@@ -46,6 +47,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var scrollLog: ScrollView
     private lateinit var tvLog: TextView
     private lateinit var btnClearLog: ImageButton
+    private lateinit var cardFailedAccounts: LinearLayout
+    private lateinit var tvFailedHeader: TextView
+    private lateinit var btnDismissFailed: ImageButton
+    private lateinit var containerFailedList: LinearLayout
     private lateinit var etPid: TextInputEditText
     private lateinit var etKid: TextInputEditText
     private lateinit var btnAdd: Button
@@ -105,6 +110,10 @@ class MainActivity : AppCompatActivity() {
         scrollLog = findViewById(R.id.scrollLog)
         tvLog = findViewById(R.id.tvLog)
         btnClearLog = findViewById(R.id.btnClearLog)
+        cardFailedAccounts = findViewById(R.id.cardFailedAccounts)
+        tvFailedHeader = findViewById(R.id.tvFailedHeader)
+        btnDismissFailed = findViewById(R.id.btnDismissFailed)
+        containerFailedList = findViewById(R.id.containerFailedList)
         etPid = findViewById(R.id.etPid)
         etKid = findViewById(R.id.etKid)
         btnAdd = findViewById(R.id.btnAdd)
@@ -133,6 +142,9 @@ class MainActivity : AppCompatActivity() {
             tvLog.text = ""
             tvProgress.text = ""
             progress.progress = 0
+        }
+        btnDismissFailed.setOnClickListener {
+            cardFailedAccounts.visibility = View.GONE
         }
         btnAdd.setOnClickListener { addId() }
         btnImport.setOnClickListener { importPicker.launch(arrayOf("application/json", "text/plain", "*/*")) }
@@ -328,6 +340,11 @@ class MainActivity : AppCompatActivity() {
         progress.progress = 0
         tvProgress.text = ""
 
+        runOnUiThread {
+            cardFailedAccounts.visibility = View.GONE
+            containerFailedList.removeAllViews()
+        }
+
         thread {
             val erroredMap = mutableMapOf<Account, String>()
             try {
@@ -353,8 +370,44 @@ class MainActivity : AppCompatActivity() {
                     window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     btnRedeem.isEnabled = true
                     btnStop.isEnabled = false
+                    if (erroredMap.isNotEmpty()) {
+                        showInteractiveFailedAccounts(erroredMap)
+                    }
                 }
             }
+        }
+    }
+
+    private fun showInteractiveFailedAccounts(erroredMap: Map<Account, String>) {
+        cardFailedAccounts.visibility = View.VISIBLE
+        tvFailedHeader.text = "Failed / Errored Accounts (${erroredMap.size})"
+        containerFailedList.removeAllViews()
+
+        for ((acc, errMsg) in erroredMap) {
+            val row = LayoutInflater.from(this).inflate(R.layout.item_failed_account_row, containerFailedList, false)
+            val tvFailedPid = row.findViewById<TextView>(R.id.tvFailedPid)
+            val tvFailedReason = row.findViewById<TextView>(R.id.tvFailedReason)
+            val btnFailedEdit = row.findViewById<ImageButton>(R.id.btnFailedEdit)
+            val btnFailedDelete = row.findViewById<ImageButton>(R.id.btnFailedDelete)
+
+            tvFailedPid.text = "ID: ${acc.playerId} (State #${acc.kid})"
+            tvFailedReason.text = errMsg
+
+            btnFailedEdit.setOnClickListener {
+                showEditDialog(acc)
+            }
+
+            btnFailedDelete.setOnClickListener {
+                store.removeAccount(acc.playerId)
+                containerFailedList.removeView(row)
+                refreshIds()
+                toast("Removed Governor ID ${acc.playerId}")
+                if (containerFailedList.childCount == 0) {
+                    cardFailedAccounts.visibility = View.GONE
+                }
+            }
+
+            containerFailedList.addView(row)
         }
     }
 
